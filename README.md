@@ -1,11 +1,14 @@
-# Aplikasi Pencatatan Pesanan dan Rekap Pendapatan Mustika Ayu Catering
+# KelolaKatering
 
-Aplikasi Android untuk mencatat pesanan, membuat nota, mencatat pembayaran,
-dan menyusun rekap pendapatan bulanan di Mustika Ayu Catering, Semarang.
-Pesanan pelanggan tetap masuk lewat WhatsApp; pemilik, yang sekaligus admin
-dan satu-satunya pengguna, memasukkan pesanan itu ke aplikasi.
+Aplikasi pencatatan pesanan dan rekap pendapatan untuk usaha katering:
+mencatat pesanan, membuat nota, mencatat pembayaran, dan menyusun rekap
+pendapatan bulanan. Pesanan pelanggan tetap masuk lewat WhatsApp; pemilik
+(atau karyawannya) memasukkan pesanan itu ke aplikasi.
 
-Repositori ini adalah artefak skripsi berjudul:
+**Versi web:** https://mustika-ayu-catering.web.app
+
+Aplikasi dikembangkan untuk Mustika Ayu Catering, Semarang, sebagai artefak
+skripsi berjudul:
 
 > **Pengembangan Aplikasi Pencatatan Pesanan dan Rekap Pendapatan Berbasis
 > Android pada Mustika Ayu Catering Menggunakan Metode Prototype**
@@ -23,14 +26,13 @@ dan kasus uji Black Box BB-01 sampai BB-25.
 | Program studi | Sistem Informasi |
 | Fakultas | Teknologi Informasi dan Industri |
 | Universitas | Universitas Stikubank (Unisbank) Semarang |
-| Dosen pembimbing | Arief Janto, S.Kom., M.Cs. |
 | Tempat penelitian | Mustika Ayu Catering, Jl. Kendeng II No. 4, Bendan Ngisor, Semarang |
 
 ## Fitur
 
 | Kode | Fitur |
 |---|---|
-| KF-01 | Masuk dengan email dan kata sandi (Firebase Authentication). Tidak ada halaman Daftar; akun pemilik dibuat lewat Firebase Console. |
+| KF-01 | Masuk dengan email dan kata sandi (Firebase Authentication). |
 | KF-02 | Menambah, mengubah, dan mencari pelanggan. |
 | KF-03 | Mencatat pesanan sekaligus maupun langganan harian: tanggal nota, jenis pesanan, dan rincian menu (tanggal kirim, nama menu, jumlah porsi, harga per porsi). |
 | KF-04 | Mencatat ongkos kirim (jumlah kirim dan tarif), terpisah dari rincian menu. |
@@ -41,6 +43,16 @@ dan kasus uji Black Box BB-01 sampai BB-25.
 | KF-09 | Mencari pesanan menurut nama pelanggan atau menu; saringan dikirim hari ini dan status pembayaran. |
 | KF-10 | Rekap bulanan: jumlah pesanan, total pendapatan, jumlah pesanan per status, dan sisa tagihan. |
 | KF-11 | Dashboard: kiriman hari ini, pesanan per status bulan berjalan, dan pesanan terbaru. |
+
+Pengembangan lanjutan (di luar rancangan Bab III):
+
+- Buat Akun (dengan email verifikasi), Lupa kata sandi, dan Masuk dengan
+  Google; akun Google dapat menambahkan kata sandi dari Profil Usaha.
+- Profil Usaha: nama, alamat, nomor WhatsApp, dan logo (boleh kosong, diganti
+  huruf depan nama usaha) yang dipakai di kepala nota dan Dashboard.
+- Data setiap usaha terpisah, sehingga aplikasi dapat dipakai pemilik katering
+  lain.
+- Multi role: Pemilik, Karyawan, dan Super Admin (lihat bagian Multi role).
 
 ### Aturan perhitungan (Bab III, 3.2.4)
 
@@ -79,14 +91,15 @@ Pada layar lebar (600 px ke atas), menu pindah ke sidebar kiri:
 - Flutter 3.47.7 dan Dart 3.13.5
 - Firebase: `firebase_core` 5.1.0, `firebase_auth` 7.0.1, `cloud_firestore` 7.1.0
   (project `mustika-ayu-catering`, Firestore region asia-southeast2)
-- `gal` (simpan nota ke Galeri) dan `share_plus` (menu berbagi)
+- `gal` (simpan nota ke Galeri), `share_plus` (menu berbagi), dan
+  `image_picker` (memilih logo usaha)
+- Firebase Hosting untuk versi web (`firebase.json`)
 - Font Inter (aset lokal, lisensi SIL OFL); warna utama biru `#1F3A5F`
 - applicationId Android: `com.mustikaayu.catering`
 
 ## Multi role
 
-Pengembangan untuk mata kuliah Mobile and Web Application Development (di
-luar rancangan Bab III skripsi, yang memakai satu pengguna: pemilik).
+Di luar rancangan Bab III skripsi, yang memakai satu pengguna: pemilik.
 
 | Peran | Hak akses |
 |---|---|
@@ -126,11 +139,14 @@ lib/
   data/      Repositori (antarmuka), RepositoriFirestore, RepositoriMemori
              (untuk pengujian), berkas nota (simpan dan bagikan)
   models/    Pelanggan, Pesanan, RincianMenu, OngkosKirim, Pembayaran,
-             RiwayatPerubahan, Nota, dan AturanPesanan (validasi dan rekap)
-  screens/   Masuk, Dashboard, Daftar Pesanan, Form Pesanan, Pilih Pelanggan,
-             Detail Pesanan, Nota, Rekap Bulanan
-  widgets/   Komponen tampilan bersama (kartu, badge status, kotak ikon, logo)
-  utils/     Tema, format Rupiah dan tanggal, validasi masuk
+             RiwayatPerubahan, Nota, ProfilUsaha, Akun (peran), dan
+             AturanPesanan (validasi dan rekap)
+  screens/   Masuk, Buat Akun, Dashboard, Daftar Pesanan, Form Pesanan,
+             Pilih Pelanggan, Detail Pesanan, Nota, Rekap Bulanan, Profil
+             Usaha, Kelola Karyawan, Panel Super Admin
+  widgets/   Komponen tampilan bersama (kepala biru, kartu, badge status,
+             kotak ikon, logo)
+  utils/     Tema, format Rupiah dan tanggal, validasi masuk dan profil
 test/        Uji unit dan uji widget
 docs/        Catatan desain dan rencana pengembangan
 ```
@@ -144,9 +160,18 @@ flutter run -d chrome                         # pratinjau di browser
 flutter run -d web-server --web-port 8080     # pratinjau di http://localhost:8080
 ```
 
-Aplikasi memakai konfigurasi Firebase di `lib/firebase_options.dart`. Masuk
-dengan akun yang sudah dibuat di Firebase Console (Authentication,
-Email/Password).
+Aplikasi memakai konfigurasi Firebase di `lib/firebase_options.dart`. Akun
+dapat dibuat dari halaman Masuk (Buat Akun atau Masuk dengan Google).
+
+Mengunggah versi web ke Firebase Hosting:
+
+```bash
+flutter build web
+firebase deploy --only hosting
+```
+
+Security Rules ada di `firestore.rules`; salin isinya ke Firebase Console
+(Firestore Database > Rules) lalu Publish.
 
 ## Pengujian
 
