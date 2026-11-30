@@ -3,19 +3,10 @@
 Aplikasi pencatatan pesanan dan rekap pendapatan untuk usaha katering:
 mencatat pesanan, membuat nota, mencatat pembayaran, dan menyusun rekap
 pendapatan bulanan. Pesanan pelanggan tetap masuk lewat WhatsApp; pemilik
-(atau karyawannya) memasukkan pesanan itu ke aplikasi.
+(atau karyawannya) memasukkan pesanan itu ke aplikasi. Satu aplikasi dapat
+dipakai banyak usaha katering, dan data setiap usaha terpisah.
 
 **Versi web:** https://mustika-ayu-catering.web.app
-
-Aplikasi dikembangkan untuk Mustika Ayu Catering, Semarang, sebagai artefak
-skripsi berjudul:
-
-> **Pengembangan Aplikasi Pencatatan Pesanan dan Rekap Pendapatan Berbasis
-> Android pada Mustika Ayu Catering Menggunakan Metode Prototype**
-
-Rancangan aplikasi mengikuti Bab III skripsi: kebutuhan fungsional KF-01
-sampai KF-11, struktur data pada Tabel 3.7 dan 3.8, aturan perhitungan 3.2.4,
-dan kasus uji Black Box BB-01 sampai BB-25.
 
 ## Identitas
 
@@ -26,35 +17,33 @@ dan kasus uji Black Box BB-01 sampai BB-25.
 | Program studi | Sistem Informasi |
 | Fakultas | Teknologi Informasi dan Industri |
 | Universitas | Universitas Stikubank (Unisbank) Semarang |
-| Tempat penelitian | Mustika Ayu Catering, Jl. Kendeng II No. 4, Bendan Ngisor, Semarang |
 
 ## Fitur
 
-| Kode | Fitur |
-|---|---|
-| KF-01 | Masuk dengan email dan kata sandi (Firebase Authentication). |
-| KF-02 | Menambah, mengubah, dan mencari pelanggan. |
-| KF-03 | Mencatat pesanan sekaligus maupun langganan harian: tanggal nota, jenis pesanan, dan rincian menu (tanggal kirim, nama menu, jumlah porsi, harga per porsi). |
-| KF-04 | Mencatat ongkos kirim (jumlah kirim dan tarif), terpisah dari rincian menu. |
-| KF-05 | Subtotal, total menu, total ongkos kirim, dan total tagihan dihitung otomatis. |
-| KF-06 | Mengubah pesanan dengan riwayat perubahan; menghapus pesanan setelah konfirmasi. |
-| KF-07 | Mencatat pembayaran; status Belum bayar, DP, atau Lunas dan sisa tagihan ditentukan aplikasi. |
-| KF-08 | Nota disusun dari data pesanan, disimpan sebagai gambar PNG ke Galeri, dan dibagikan lewat menu berbagi ponsel. |
-| KF-09 | Mencari pesanan menurut nama pelanggan atau menu; saringan dikirim hari ini dan status pembayaran. |
-| KF-10 | Rekap bulanan: jumlah pesanan, total pendapatan, jumlah pesanan per status, dan sisa tagihan. |
-| KF-11 | Dashboard: kiriman hari ini, pesanan per status bulan berjalan, dan pesanan terbaru. |
+- **Akun**: masuk dengan email dan kata sandi atau dengan Google, Buat Akun
+  (dengan email verifikasi), Lupa kata sandi, dan Atur kata sandi untuk akun
+  Google.
+- **Profil usaha**: nama, alamat, nomor WhatsApp, dan logo (boleh kosong,
+  diganti huruf depan nama usaha) yang dipakai di kepala nota dan Dashboard.
+- **Pelanggan**: menambah, mengubah nama, dan mencari pelanggan.
+- **Pesanan**: pesanan sekaligus maupun langganan harian, dengan rincian menu
+  (tanggal kirim, nama menu, jumlah porsi, harga per porsi) dan ongkos kirim.
+  Subtotal dan total dihitung otomatis.
+- **Ubah dan hapus pesanan**: setiap perubahan tercatat di riwayat perubahan;
+  hapus selalu lewat dialog konfirmasi.
+- **Pembayaran**: mencatat pembayaran; status Belum bayar, DP, atau Lunas dan
+  sisa tagihan ditentukan aplikasi.
+- **Nota**: disusun dari data pesanan, disimpan sebagai gambar PNG, dan
+  dibagikan lewat menu berbagi (mis. ke WhatsApp pelanggan).
+- **Daftar pesanan**: cari menurut nama pelanggan atau menu, saringan dikirim
+  hari ini dan status pembayaran.
+- **Rekap bulanan**: jumlah pesanan, total pendapatan, jumlah pesanan per
+  status, dan sisa tagihan.
+- **Dashboard**: kiriman hari ini, ringkasan pembayaran bulan berjalan, dan
+  pesanan terbaru.
+- **Multi role**: Pemilik, Karyawan, dan Super Admin.
 
-Pengembangan lanjutan (di luar rancangan Bab III):
-
-- Buat Akun (dengan email verifikasi), Lupa kata sandi, dan Masuk dengan
-  Google; akun Google dapat menambahkan kata sandi dari Profil Usaha.
-- Profil Usaha: nama, alamat, nomor WhatsApp, dan logo (boleh kosong, diganti
-  huruf depan nama usaha) yang dipakai di kepala nota dan Dashboard.
-- Data setiap usaha terpisah, sehingga aplikasi dapat dipakai pemilik katering
-  lain.
-- Multi role: Pemilik, Karyawan, dan Super Admin (lihat bagian Multi role).
-
-### Aturan perhitungan (Bab III, 3.2.4)
+### Aturan perhitungan
 
 - Subtotal menu = jumlah porsi × harga per porsi; total menu = jumlah subtotal.
 - Total tagihan = total menu + total ongkos kirim.
@@ -64,42 +53,7 @@ Pengembangan lanjutan (di luar rancangan Bab III):
   pada bulan itu. Ongkos kirim dicatat di nota, tetapi tidak dihitung sebagai
   pendapatan.
 
-## Tampilan
-
-Tangkapan layar versi web di Chrome dengan ukuran layar ponsel (375 × 812)
-dan data uji.
-
-<table>
-  <tr>
-    <td align="center"><img src="screenshots/dashboard.png" width="220" alt="Dashboard"><br>Dashboard</td>
-    <td align="center"><img src="screenshots/daftar-pesanan.png" width="220" alt="Daftar Pesanan"><br>Daftar Pesanan</td>
-    <td align="center"><img src="screenshots/form-tambah-pesanan.png" width="220" alt="Form Tambah Pesanan"><br>Form Tambah Pesanan</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/detail-pesanan.png" width="220" alt="Detail Pesanan"><br>Detail Pesanan</td>
-    <td align="center"><img src="screenshots/nota.png" width="220" alt="Nota"><br>Nota</td>
-    <td align="center"><img src="screenshots/rekap.png" width="220" alt="Rekap Bulanan"><br>Rekap Bulanan</td>
-  </tr>
-</table>
-
-Pada layar lebar (600 px ke atas), menu pindah ke sidebar kiri:
-
-![Dashboard pada layar lebar](screenshots/dashboard-layar-lebar.png)
-
-## Teknologi
-
-- Flutter 3.47.7 dan Dart 3.13.5
-- Firebase: `firebase_core` 5.1.0, `firebase_auth` 7.0.1, `cloud_firestore` 7.1.0
-  (project `mustika-ayu-catering`, Firestore region asia-southeast2)
-- `gal` (simpan nota ke Galeri), `share_plus` (menu berbagi), dan
-  `image_picker` (memilih logo usaha)
-- Firebase Hosting untuk versi web (`firebase.json`)
-- Font Inter (aset lokal, lisensi SIL OFL); warna utama biru `#1F3A5F`
-- applicationId Android: `com.mustikaayu.catering`
-
 ## Multi role
-
-Di luar rancangan Bab III skripsi, yang memakai satu pengguna: pemilik.
 
 | Peran | Hak akses |
 |---|---|
@@ -110,6 +64,15 @@ Di luar rancangan Bab III skripsi, yang memakai satu pengguna: pemilik.
 Pembatasan ditulis dua kali: di tampilan (tombol dan menu disembunyikan)
 dan di `firestore.rules` (permintaan yang melanggar ditolak dengan
 `permission-denied`).
+
+## Teknologi
+
+- Flutter 3.47.7 dan Dart 3.13.5
+- Firebase: `firebase_core` 5.1.0, `firebase_auth` 7.0.1, `cloud_firestore`
+  7.1.0 (Firestore region asia-southeast2), Firebase Hosting untuk versi web
+- `gal` (simpan nota ke Galeri), `share_plus` (menu berbagi), dan
+  `image_picker` (memilih logo usaha)
+- Font Inter (aset lokal, lisensi SIL OFL); warna utama biru `#1F3A5F`
 
 ## Struktur data Cloud Firestore
 
@@ -180,20 +143,18 @@ flutter analyze
 flutter test
 ```
 
-Uji otomatis berjalan tanpa Firebase karena memakai `RepositoriMemori`.
-Kasus uji Black Box dari Bab III yang sudah diuji otomatis:
+Uji otomatis berjalan tanpa Firebase karena memakai `RepositoriMemori`:
 
-| File uji | Kasus uji |
+| File uji | Yang diuji |
 |---|---|
-| `test/masuk_screen_test.dart` | BB-01, BB-02, BB-03 |
-| `test/form_pesanan_test.dart` | BB-07, BB-11, BB-12 (melalui form) |
-| `test/aturan_pesanan_test.dart` | BB-06 sampai BB-13, BB-15 sampai BB-18, BB-22 sampai BB-24 |
-| `test/nota_test.dart` | BB-19, BB-20 |
+| `test/masuk_screen_test.dart`, `test/buat_akun_test.dart` | Masuk, Buat Akun, Lupa kata sandi, Masuk dengan Google |
+| `test/form_pesanan_test.dart`, `test/aturan_pesanan_test.dart` | Validasi isian, perhitungan total, status pembayaran, riwayat perubahan, saringan |
+| `test/nota_test.dart` | Isi nota, simpan dan bagikan nota |
+| `test/profil_usaha_test.dart` | Profil usaha, logo, Atur kata sandi |
+| `test/multi_role_test.dart` | Peran pemilik dan karyawan, undangan, Super Admin |
 
-Kasus BB-04, BB-05, BB-14, BB-21, dan BB-25, beserta User Acceptance Testing
-oleh pemilik, diuji langsung pada aplikasi dan hasilnya dilaporkan di Bab V
-skripsi. File uji lainnya memeriksa tampilan, misalnya teks panjang dan
-layar ponsel sempit tidak meluber.
+File uji lainnya memeriksa tampilan, misalnya teks panjang dan layar ponsel
+sempit tidak meluber.
 
 ### Pemetaan CRUD
 
@@ -207,7 +168,7 @@ layar ponsel sempit tidak meluber.
 ### Tabel uji CRUD
 
 Kolom hasil yang diharapkan diisi sebelum pengujian; kolom hasil nyata diisi
-setelah mencoba langsung di Chrome (`https://mustika-ayu-catering.web.app`
+setelah mencoba langsung di Chrome (versi web
 atau `localhost`) dan melihat dokumennya di Firebase Console.
 
 | No | Kasus uji | Hasil yang diharapkan | Hasil nyata |
