@@ -83,6 +83,21 @@ Pada layar lebar (600 px ke atas), menu pindah ke sidebar kiri:
 - Font Inter (aset lokal, lisensi SIL OFL); warna utama biru `#1F3A5F`
 - applicationId Android: `com.mustikaayu.catering`
 
+## Multi role
+
+Pengembangan untuk mata kuliah Mobile and Web Application Development (di
+luar rancangan Bab III skripsi, yang memakai satu pengguna: pemilik).
+
+| Peran | Hak akses |
+|---|---|
+| Pemilik | Pembuat usaha. Semua fitur, termasuk menghapus pesanan, Rekap, Profil Usaha, dan Kelola Karyawan. |
+| Karyawan | Diundang pemilik lewat email (Profil Usaha > Kelola Karyawan), lalu masuk dengan email itu dan menerima undangan. Boleh mencatat dan mengubah pesanan, membuat nota, dan mencatat pembayaran; tidak boleh menghapus pesanan, membuka Rekap, atau mengubah profil. |
+| Super Admin | Pengelola aplikasi. Melihat semua usaha di Panel Super Admin dan dapat menonaktifkannya. Ditetapkan dengan membuat dokumen `admin/{uid}` (boleh kosong) di Firebase Console. |
+
+Pembatasan ditulis dua kali: di tampilan (tombol dan menu disembunyikan)
+dan di `firestore.rules` (permintaan yang melanggar ditolak dengan
+`permission-denied`).
+
 ## Struktur data Cloud Firestore
 
 Setiap akun punya dokumen usahanya sendiri, dan semua data akun itu berada
@@ -94,6 +109,10 @@ di bawahnya:
 | `usaha/{uid}/pelanggan` | Satu dokumen per pelanggan, berisi field `nama`. |
 | `usaha/{uid}/pesanan` | Satu dokumen per pesanan: rujukan dan salinan nama pelanggan, tanggal nota, jenis pesanan, array `rincian`, `ongkosKirim`, dan `pembayaran`, total dan status yang dihitung dari isinya, serta `dibuatPada` dan `diubahPada`. |
 | `usaha/{uid}/pesanan/{id}/riwayat` | Riwayat perubahan pesanan: waktu, bagian, nilai lama, dan nilai baru. |
+| `usaha/{uid}/anggota/{uidKaryawan}` | Karyawan yang sudah bergabung: `email` dan `peran`. |
+| `akun/{uid}` | Usaha yang diikuti akun (`usahaId`) dan perannya (`pemilik` atau `karyawan`). |
+| `undangan/{email}` | Undangan karyawan yang belum diterima: `usahaId` dan `namaUsaha`. |
+| `admin/{uid}` | Penanda Super Admin, dibuat manual di Console. |
 
 Rekap bulanan tidak disimpan sebagai collection; aplikasi menghitungnya dari
 dokumen pesanan menurut tanggal nota. Security Rules (`firestore.rules`)
@@ -176,3 +195,5 @@ atau `localhost`) dan melihat dokumennya di Firebase Console.
 | 6 | Hapus pesanan lalu tekan Hapus pada dialog | Muncul pesan "Pesanan dihapus"; pesanan hilang dari Daftar Pesanan, dokumen dan subkoleksi `riwayat`-nya hilang dari Firestore | |
 | 7 | Masuk dengan akun lain, lalu lihat Daftar Pesanan | Pesanan milik akun pertama tidak tampil; data tiap akun terpisah | |
 | 8 | Membaca dokumen `usaha/{uid}` milik akun lain (mis. lewat Rules Playground di Console) | Ditolak dengan `permission-denied` oleh Security Rules | |
+| 9 | Karyawan membuka Detail Pesanan | Tombol Hapus Pesanan tidak tampil; menu Rekap tidak ada | |
+| 10 | Super Admin menonaktifkan sebuah usaha | Pemilik dan karyawan usaha itu melihat pesan "Usaha ini dinonaktifkan" | |

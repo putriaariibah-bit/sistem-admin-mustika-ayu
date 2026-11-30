@@ -1,3 +1,4 @@
+import '../models/akun.dart';
 import '../models/pelanggan.dart';
 import '../models/pesanan.dart';
 import '../models/profil_usaha.dart';
@@ -15,6 +16,37 @@ abstract class Repositori {
   /// Repositori yang sedang dipakai. Dibuat saat pertama kali diakses.
   static Repositori get instance => _instance ??= RepositoriFirestore();
   static set instance(Repositori repositori) => _instance = repositori;
+
+  // ── Akun dan peran (multi role, di luar Bab III) ─────────────
+  /// Akun yang sedang masuk; null bila belum terhubung ke usaha mana pun
+  /// (akun baru, atau karyawan yang sudah dikeluarkan pemilik).
+  Future<Akun?> bacaAkun();
+
+  /// Undangan untuk email akun yang sedang masuk, bila ada.
+  Future<Undangan?> cariUndangan();
+
+  /// Bergabung sebagai karyawan. Melempar [EmailBelumDiverifikasi] bila
+  /// email akun belum diverifikasi.
+  Future<Akun> terimaUndangan(Undangan undangan);
+
+  /// Mendaftarkan akun sebagai pemilik usaha baru miliknya sendiri.
+  Future<Akun> daftarSebagaiPemilik();
+
+  Future<bool> cekSuperAdmin();
+
+  /// Karyawan yang sudah bergabung ke usaha akun ini.
+  Stream<List<Anggota>> pantauAnggota();
+
+  /// Undangan yang belum diterima untuk usaha akun ini.
+  Stream<List<Undangan>> pantauUndanganUsaha();
+
+  Future<void> undangKaryawan(String email, String namaUsaha);
+  Future<void> batalkanUndangan(String email);
+  Future<void> keluarkanAnggota(String uid);
+
+  /// Semua usaha yang terdaftar (khusus Super Admin).
+  Stream<List<RingkasanUsaha>> pantauSemuaUsaha();
+  Future<void> aturAktifUsaha(String usahaId, bool aktif);
 
   // ── Profil usaha (pengembangan lanjutan, di luar Bab III) ────
   /// Profil usaha akun yang sedang masuk; null bila belum pernah diisi.

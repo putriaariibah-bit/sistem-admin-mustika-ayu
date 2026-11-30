@@ -17,11 +17,16 @@ class ProfilUsaha {
   /// Gambar logo dalam bentuk base64; null bila belum diunggah.
   final String? logo;
 
+  /// false bila usaha dinonaktifkan Super Admin. Hanya Super Admin yang
+  /// boleh mengubah field ini (Security Rules), jadi tidak ikut [toMap].
+  final bool usahaAktif;
+
   const ProfilUsaha({
     required this.nama,
     this.alamat = '',
     this.whatsapp = '',
     this.logo,
+    this.usahaAktif = true,
   });
 
   static const ProfilUsaha kosong = ProfilUsaha(nama: '');
@@ -80,5 +85,6 @@ class ProfilUsaha {
     alamat: (data['alamat'] as String?) ?? '',
     whatsapp: (data['whatsapp'] as String?) ?? '',
     logo: data['logo'] as String?,
+    usahaAktif: data['aktif'] != false,
   );
 }

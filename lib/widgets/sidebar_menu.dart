@@ -22,12 +22,16 @@ class SidebarMenu extends StatelessWidget {
   /// Dipanggil saat menu Profil Usaha ditekan. Jika null, disembunyikan.
   final VoidCallback? onProfil;
 
+  /// false untuk karyawan: menu Rekap disembunyikan.
+  final bool tampilkanRekap;
+
   const SidebarMenu({
     super.key,
     required this.indeksAktif,
     required this.onPilih,
     this.onKeluar,
     this.onProfil,
+    this.tampilkanRekap = true,
   });
 
   @override
@@ -93,14 +97,16 @@ class SidebarMenu extends StatelessWidget {
                 aktif: indeksAktif == 1,
                 onTap: () => onPilih(1),
               ),
-              const SizedBox(height: AppTheme.spacing4),
-              _ItemMenu(
-                key: const Key('nav-rekap'),
-                ikon: Icons.bar_chart,
-                label: 'Rekap',
-                aktif: indeksAktif == 2,
-                onTap: () => onPilih(2),
-              ),
+              if (tampilkanRekap) ...[
+                const SizedBox(height: AppTheme.spacing4),
+                _ItemMenu(
+                  key: const Key('nav-rekap'),
+                  ikon: Icons.bar_chart,
+                  label: 'Rekap',
+                  aktif: indeksAktif == 2,
+                  onTap: () => onPilih(2),
+                ),
+              ],
               const Spacer(),
               if (onProfil != null) ...[
                 _ItemMenu(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'data/repositori.dart';
 import 'firebase_options.dart';
+import 'models/akun.dart';
 import 'models/pesanan.dart';
 import 'models/profil_usaha.dart';
 import 'screens/cek_status_login.dart';
@@ -140,6 +141,12 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final lebar = AppTheme.layarLebar(context);
+    // Karyawan tidak membuka Rekap dan tidak mengubah Profil Usaha.
+    final akun = Akun.aktif.value;
+    final tampilkanRekap = akun.bolehLihatRekap;
+    final VoidCallback? bukaProfil = akun.bolehUbahProfil ? _bukaProfil : null;
+    final jumlahTab = tampilkanRekap ? 3 : 2;
+    if (_currentIndex >= jumlahTab) _currentIndex = 0;
 
     final Widget halaman;
     if (_galat != null) {
@@ -161,7 +168,7 @@ class _HomeShellState extends State<HomeShell> {
             onPesananTap: _bukaDetailPesanan,
             onTambah: _bukaFormTambah,
             onKeluar: widget.onKeluar,
-            onProfil: _bukaProfil,
+            onProfil: bukaProfil,
           ),
           DaftarPesananScreen(
             semua: _semua,
@@ -169,11 +176,12 @@ class _HomeShellState extends State<HomeShell> {
             onPesananTap: _bukaDetailPesanan,
             onTambah: _bukaFormTambah,
           ),
-          RekapScreen(
-            semua: _semua,
-            memuat: _memuat,
-            onPesananTap: _bukaDetailPesanan,
-          ),
+          if (tampilkanRekap)
+            RekapScreen(
+              semua: _semua,
+              memuat: _memuat,
+              onPesananTap: _bukaDetailPesanan,
+            ),
         ],
       );
     }
@@ -186,7 +194,8 @@ class _HomeShellState extends State<HomeShell> {
               indeksAktif: _currentIndex,
               onPilih: _pilihTab,
               onKeluar: widget.onKeluar,
-              onProfil: _bukaProfil,
+              onProfil: bukaProfil,
+              tampilkanRekap: tampilkanRekap,
             ),
             Expanded(child: halaman),
           ],
@@ -203,25 +212,26 @@ class _HomeShellState extends State<HomeShell> {
         child: NavigationBar(
           selectedIndex: _currentIndex,
           onDestinationSelected: _pilihTab,
-          destinations: const [
-            NavigationDestination(
+          destinations: [
+            const NavigationDestination(
               key: Key('nav-dashboard'),
               icon: Icon(Icons.grid_view_outlined),
               selectedIcon: Icon(Icons.grid_view),
               label: 'Dashboard',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               key: Key('nav-daftar-pesanan'),
               icon: Icon(Icons.receipt_long_outlined),
               selectedIcon: Icon(Icons.receipt_long),
               label: 'Daftar Pesanan',
             ),
-            NavigationDestination(
-              key: Key('nav-rekap'),
-              icon: Icon(Icons.bar_chart_outlined),
-              selectedIcon: Icon(Icons.bar_chart),
-              label: 'Rekap',
-            ),
+            if (tampilkanRekap)
+              const NavigationDestination(
+                key: Key('nav-rekap'),
+                icon: Icon(Icons.bar_chart_outlined),
+                selectedIcon: Icon(Icons.bar_chart),
+                label: 'Rekap',
+              ),
           ],
         ),
       ),

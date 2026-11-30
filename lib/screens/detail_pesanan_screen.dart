@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/repositori.dart';
+import '../models/akun.dart';
 import '../models/aturan_pesanan.dart';
 import '../models/konversi.dart';
 import '../models/pembayaran.dart';
@@ -506,16 +507,18 @@ class _IsiDetail extends StatelessWidget {
           ikon: Icons.history,
           children: [_RiwayatPerubahan(pesananId: p.id)],
         ),
-        TextButton.icon(
-          key: const Key('hapus-pesanan'),
-          onPressed: onHapus,
-          style: TextButton.styleFrom(
-            foregroundColor: AppTheme.danger,
-            minimumSize: const Size(0, AppTheme.tinggiTombol),
+        // Hanya pemilik yang boleh menghapus pesanan (multi role).
+        if (Akun.aktif.value.bolehHapusPesanan)
+          TextButton.icon(
+            key: const Key('hapus-pesanan'),
+            onPressed: onHapus,
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.danger,
+              minimumSize: const Size(0, AppTheme.tinggiTombol),
+            ),
+            icon: const Icon(Icons.delete_outline, size: 20),
+            label: const Text('Hapus Pesanan'),
           ),
-          icon: const Icon(Icons.delete_outline, size: 20),
-          label: const Text('Hapus Pesanan'),
-        ),
         const SizedBox(height: AppTheme.spacing8),
       ],
     );

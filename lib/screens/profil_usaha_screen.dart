@@ -6,11 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/repositori.dart';
+import '../models/akun.dart';
 import '../models/profil_usaha.dart';
 import '../utils/theme.dart';
 import '../utils/validasi_masuk.dart';
 import '../utils/validasi_profil.dart';
 import '../widgets/logo_usaha.dart';
+import 'admin_screen.dart';
+import 'karyawan_screen.dart';
 
 /// Halaman Profil Usaha: nama usaha, alamat, nomor WhatsApp, dan logo.
 ///
@@ -270,6 +273,7 @@ class _ProfilUsahaScreenState extends State<ProfilUsahaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final akun = Akun.aktif.value;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profil Usaha'),
@@ -393,6 +397,50 @@ class _ProfilUsahaScreenState extends State<ProfilUsahaScreen> {
                             )
                           : const Text('Simpan'),
                     ),
+                    if (!widget.wajib &&
+                        (akun.bolehKelolaKaryawan || akun.superAdmin)) ...[
+                      const SizedBox(height: AppTheme.spacing24),
+                      const Divider(),
+                      const SizedBox(height: AppTheme.spacing12),
+                      const Text(
+                        'Pengaturan',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spacing8),
+                      if (akun.bolehKelolaKaryawan)
+                        OutlinedButton.icon(
+                          key: const Key('kelola-karyawan'),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const KaryawanScreen(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.badge_outlined, size: 18),
+                          label: const Text('Kelola Karyawan'),
+                        ),
+                      if (akun.superAdmin) ...[
+                        const SizedBox(height: AppTheme.spacing8),
+                        OutlinedButton.icon(
+                          key: const Key('panel-super-admin'),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  AdminScreen(usahaSendiri: akun.usahaId),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.admin_panel_settings_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Panel Super Admin'),
+                        ),
+                      ],
+                    ],
                     if (!widget.wajib && _perluKataSandi) ...[
                       const SizedBox(height: AppTheme.spacing24),
                       const Divider(),

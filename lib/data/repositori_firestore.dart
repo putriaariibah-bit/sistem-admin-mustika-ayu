@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../models/akun.dart';
 import '../models/aturan_pesanan.dart';
 import '../models/pelanggan.dart';
 import '../models/pesanan.dart';
@@ -22,12 +23,152 @@ import 'repositori.dart';
 class RepositoriFirestore implements Repositori {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  /// Dokumen usaha milik akun yang sedang masuk.
-  DocumentReference<Map<String, dynamic>> get _usaha {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) throw StateError('Belum ada akun yang masuk.');
-    return _db.collection('usaha').doc(uid);
+  User get _pengguna {
+    final pengguna = FirebaseAuth.instance.currentUser;
+    if (pengguna == null) throw StateError('Belum ada akun yang masuk.');
+    return pengguna;
   }
+
+  String get _email => Undangan.rapikanEmail(_pengguna.email ?? '');
+
+  /// Dokumen usaha yang diikuti akun yang sedang masuk: usahanya sendiri
+  /// (pemilik) atau usaha pemilik yang mengundangnya (karyawan).
+  DocumentReference<Map<String, dynamic>> get _usaha {
+    final usahaId = Akun.aktif.value.usahaId;
+    return _db
+        .collection('usaha')
+        .doc(usahaId.isNotEmpty ? usahaId : _pengguna.uid);
+  }
+
+  DocumentReference<Map<String, dynamic>> get _akun =>
+      _db.collection('akun').doc(_pengguna.uid);
+
+  // ── Akun dan peran ───────────────────────────────────────────
+
+  @override
+  Future<Akun?> bacaAkun() async {
+    final snap = await _akun.get();
+    final data = snap.data();
+    if (data == null) return null;
+    final akun = Akun(
+      usahaId: (data['usahaId'] as String?) ?? _pengguna.uid,
+      peran: Peran.dariNama(data['peran'] as String?),
+      superAdmin: await cekSuperAdmin(),
+    );
+    if (akun.karyawan) {
+      // Karyawan yang sudah dikeluarkan pemilik tidak lagi terhubung.
+      final anggota = await _db
+          .collection('usaha')
+          .doc(akun.usahaId)
+          .collection('anggota')
+          .doc(_pengguna.uid)
+          .get();
+      if (!anggota.exists) {
+        await _akun.delete();
+        return null;
+      }
+    }
+    return akun;
+  }
+
+  @override
+  Future<Undangan?> cariUndangan() async {
+    if (_email.isEmpty) return null;
+    final snap = await _db.collection('undangan').doc(_email).get();
+    final data = snap.data();
+    return data == null ? null : Undangan.fromMap(snap.id, data);
+  }
+
+  @override
+  Future<Akun> terimaUndangan(Undangan undangan) async {
+    await _pengguna.reload();
+    final pengguna = FirebaseAuth.instance.currentUser!;
+    if (!pengguna.emailVerified) throw const EmailBelumDiverifikasi();
+    final usaha = _db.collection('usaha').doc(undangan.usahaId);
+    final batch = _db.batch();
+    batch.set(usaha.collection('anggota').doc(pengguna.uid), {
+      ...Anggota(uid: pengguna.uid, email: _email, peran: Peran.karyawan)
+          .toMap(),
+      'bergabung': FieldValue.serverTimestamp(),
+    });
+    batch.set(_akun, {
+      'usahaId': undangan.usahaId,
+      'peran': Peran.karyawan.name,
+    });
+    batch.delete(_db.collection('undangan').doc(_email));
+    await batch.commit();
+    return Akun(
+      usahaId: undangan.usahaId,
+      peran: Peran.karyawan,
+      superAdmin: await cekSuperAdmin(),
+    );
+  }
+
+  @override
+  Future<Akun> daftarSebagaiPemilik() async {
+    final uid = _pengguna.uid;
+    await _akun.set({'usahaId': uid, 'peran': Peran.pemilik.name});
+    return Akun(
+      usahaId: uid,
+      peran: Peran.pemilik,
+      superAdmin: await cekSuperAdmin(),
+    );
+  }
+
+  @override
+  Future<bool> cekSuperAdmin() async {
+    try {
+      final snap = await _db.collection('admin').doc(_pengguna.uid).get();
+      return snap.exists;
+    } on FirebaseException {
+      return false;
+    }
+  }
+
+  @override
+  Stream<List<Anggota>> pantauAnggota() => _usaha
+      .collection('anggota')
+      .snapshots()
+      .map((s) => [for (final d in s.docs) Anggota.fromMap(d.id, d.data())]);
+
+  @override
+  Stream<List<Undangan>> pantauUndanganUsaha() => _db
+      .collection('undangan')
+      .where('usahaId', isEqualTo: _usaha.id)
+      .snapshots()
+      .map((s) => [for (final d in s.docs) Undangan.fromMap(d.id, d.data())]);
+
+  @override
+  Future<void> undangKaryawan(String email, String namaUsaha) => _db
+      .collection('undangan')
+      .doc(Undangan.rapikanEmail(email))
+      .set(
+        Undangan(
+          email: Undangan.rapikanEmail(email),
+          usahaId: _usaha.id,
+          namaUsaha: namaUsaha,
+        ).toMap(),
+      );
+
+  @override
+  Future<void> batalkanUndangan(String email) =>
+      _db.collection('undangan').doc(Undangan.rapikanEmail(email)).delete();
+
+  @override
+  Future<void> keluarkanAnggota(String uid) =>
+      _usaha.collection('anggota').doc(uid).delete();
+
+  @override
+  Stream<List<RingkasanUsaha>> pantauSemuaUsaha() =>
+      _db.collection('usaha').snapshots().map(
+            (s) => [
+              for (final d in s.docs) RingkasanUsaha.fromMap(d.id, d.data()),
+            ]..sort((a, b) => a.nama.compareTo(b.nama)),
+          );
+
+  @override
+  Future<void> aturAktifUsaha(String usahaId, bool aktif) =>
+      _db.collection('usaha').doc(usahaId).update({'aktif': aktif});
 
   CollectionReference<Map<String, dynamic>> get _pelanggan =>
       _usaha.collection('pelanggan');

@@ -1,18 +1,114 @@
 rules_version = '2';
 
-// Aturan keamanan Cloud Firestore aplikasi pencatatan pesanan katering.
+// Aturan keamanan Cloud Firestore aplikasi KelolaKatering.
 // Salin seluruh isi berkas ini ke Firebase Console > Firestore Database >
 // Rules, lalu tekan Publish.
 //
-// Setiap akun hanya boleh membaca dan menulis dokumen usahanya sendiri
-// (usaha/{uid}) beserta seluruh isinya: pelanggan, pesanan, dan riwayat.
+// Peran:
+// - Pemilik  : akun yang UID-nya sama dengan ID dokumen usaha/{usahaId}.
+// - Karyawan : akun yang tercatat di usaha/{usahaId}/anggota/{uid}.
+// - Super Admin : akun yang punya dokumen admin/{uid} (dibuat manual di
+//   Console). Boleh melihat semua usaha dan mengubah field `aktif`.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /usaha/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
 
-      match /{dokumen=**} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+    function masuk() {
+      return request.auth != null;
+    }
+    function superAdmin() {
+      return masuk() && exists(/databases/$(database)/documents/admin/$(request.auth.uid));
+    }
+    function pemilik(usahaId) {
+      return masuk() && request.auth.uid == usahaId;
+    }
+    function karyawan(usahaId) {
+      return masuk()
+        && exists(/databases/$(database)/documents/usaha/$(usahaId)/anggota/$(request.auth.uid));
+    }
+    function anggotaUsaha(usahaId) {
+      return pemilik(usahaId) || karyawan(usahaId);
+    }
+    // Usaha tanpa field aktif dianggap aktif.
+    function usahaAktif(usahaId) {
+      return get(/databases/$(database)/documents/usaha/$(usahaId)).data.get('aktif', true) != false;
+    }
+    function emailAkun() {
+      return request.auth.token.email.lower();
+    }
+
+    // Penanda Super Admin: hanya dibaca pemiliknya, tidak bisa ditulis
+    // dari aplikasi.
+    match /admin/{uid} {
+      allow read: if masuk() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Akun: usaha yang diikuti dan peran di usaha itu.
+    match /akun/{uid} {
+      allow read, delete: if masuk() && request.auth.uid == uid;
+      allow create: if masuk() && request.auth.uid == uid && (
+        (request.resource.data.peran == 'pemilik'
+          && request.resource.data.usahaId == uid)
+        || (request.resource.data.peran == 'karyawan'
+          && existsAfter(/databases/$(database)/documents/usaha/$(request.resource.data.usahaId)/anggota/$(uid)))
+      );
+      allow update: if false;
+    }
+
+    // Undangan karyawan, ID dokumen = email (huruf kecil).
+    match /undangan/{email} {
+      allow read: if masuk()
+        && (emailAkun() == email || pemilik(resource.data.usahaId));
+      allow create, update: if pemilik(request.resource.data.usahaId)
+        && request.resource.data.peran == 'karyawan'
+        && email != emailAkun();
+      allow delete: if masuk()
+        && (emailAkun() == email || pemilik(resource.data.usahaId));
+    }
+
+    match /usaha/{usahaId} {
+      allow read: if anggotaUsaha(usahaId) || superAdmin();
+      // Pemilik mengisi profil, tetapi tidak boleh mengubah field aktif.
+      allow create: if pemilik(usahaId)
+        && !('aktif' in request.resource.data);
+      allow update: if (pemilik(usahaId)
+          && !request.resource.data.diff(resource.data)
+              .affectedKeys().hasAny(['aktif']))
+        || (superAdmin()
+          && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['aktif']));
+
+      // Karyawan bergabung sendiri lewat undangan untuk emailnya
+      // (email harus terverifikasi); pemilik dapat mengeluarkannya.
+      match /anggota/{uid} {
+        allow read: if pemilik(usahaId)
+          || (masuk() && request.auth.uid == uid);
+        allow create: if masuk() && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && request.resource.data.peran == 'karyawan'
+          && get(/databases/$(database)/documents/undangan/$(emailAkun())).data.usahaId == usahaId;
+        allow delete: if pemilik(usahaId)
+          || (masuk() && request.auth.uid == uid);
+        allow update: if false;
+      }
+
+      match /pelanggan/{id} {
+        allow read, create, update: if anggotaUsaha(usahaId)
+          && usahaAktif(usahaId);
+      }
+
+      // Karyawan boleh mencatat dan mengubah pesanan; hanya pemilik yang
+      // boleh menghapusnya.
+      match /pesanan/{id} {
+        allow read, create, update: if anggotaUsaha(usahaId)
+          && usahaAktif(usahaId);
+        allow delete: if pemilik(usahaId) && usahaAktif(usahaId);
+
+        match /riwayat/{r} {
+          allow read, create: if anggotaUsaha(usahaId)
+            && usahaAktif(usahaId);
+          allow delete: if pemilik(usahaId);
+        }
       }
     }
   }

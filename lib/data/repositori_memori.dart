@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../models/akun.dart';
 import '../models/aturan_pesanan.dart';
 import '../models/pelanggan.dart';
 import '../models/pesanan.dart';
@@ -12,6 +13,24 @@ import 'repositori.dart';
 /// Perilakunya sama dengan [Repositori] lain, tetapi data hilang saat
 /// aplikasi ditutup dan tidak menghubungi Firebase.
 class RepositoriMemori implements Repositori {
+  /// UID dan email akun uji yang sedang masuk.
+  final String uid;
+  final String email;
+  bool emailTerverifikasi;
+  bool superAdmin;
+
+  RepositoriMemori({
+    this.uid = 'uid-uji',
+    this.email = 'pemilik@contoh.com',
+    this.emailTerverifikasi = true,
+    this.superAdmin = false,
+  });
+
+  Akun? akun;
+  final Map<String, Undangan> undangan = {};
+  final Map<String, Anggota> anggota = {};
+  final Map<String, RingkasanUsaha> semuaUsaha = {};
+
   ProfilUsaha? _profil;
   final List<Pelanggan> _pelanggan = [];
   final List<Pesanan> _pesanan = [];
@@ -27,6 +46,79 @@ class RepositoriMemori implements Repositori {
   }
 
   void _kabari() => _berubah.add(null);
+
+  @override
+  Future<Akun?> bacaAkun() async => akun?.copyWith(superAdmin: superAdmin);
+
+  @override
+  Future<Undangan?> cariUndangan() async => undangan[email];
+
+  @override
+  Future<Akun> terimaUndangan(Undangan u) async {
+    if (!emailTerverifikasi) throw const EmailBelumDiverifikasi();
+    undangan.remove(u.email);
+    akun = Akun(
+      usahaId: u.usahaId,
+      peran: Peran.karyawan,
+      superAdmin: superAdmin,
+    );
+    _kabari();
+    return akun!;
+  }
+
+  @override
+  Future<Akun> daftarSebagaiPemilik() async {
+    akun = Akun(usahaId: uid, peran: Peran.pemilik, superAdmin: superAdmin);
+    return akun!;
+  }
+
+  @override
+  Future<bool> cekSuperAdmin() async => superAdmin;
+
+  @override
+  Stream<List<Anggota>> pantauAnggota() =>
+      _pantau(() => anggota.values.toList());
+
+  @override
+  Stream<List<Undangan>> pantauUndanganUsaha() =>
+      _pantau(() => undangan.values.toList());
+
+  @override
+  Future<void> undangKaryawan(String email, String namaUsaha) async {
+    final e = Undangan.rapikanEmail(email);
+    undangan[e] = Undangan(email: e, usahaId: uid, namaUsaha: namaUsaha);
+    _kabari();
+  }
+
+  @override
+  Future<void> batalkanUndangan(String email) async {
+    undangan.remove(Undangan.rapikanEmail(email));
+    _kabari();
+  }
+
+  @override
+  Future<void> keluarkanAnggota(String uid) async {
+    anggota.remove(uid);
+    _kabari();
+  }
+
+  @override
+  Stream<List<RingkasanUsaha>> pantauSemuaUsaha() =>
+      _pantau(() => semuaUsaha.values.toList());
+
+  @override
+  Future<void> aturAktifUsaha(String usahaId, bool aktif) async {
+    final u = semuaUsaha[usahaId];
+    if (u == null) return;
+    semuaUsaha[usahaId] = RingkasanUsaha(
+      id: u.id,
+      nama: u.nama,
+      alamat: u.alamat,
+      whatsapp: u.whatsapp,
+      aktif: aktif,
+    );
+    _kabari();
+  }
 
   @override
   Stream<ProfilUsaha?> pantauProfil() => _pantau(() => _profil);
